@@ -6,7 +6,7 @@ Docs: https://docs.openclaw.ai
 
 ### Changes
 
-- TBD.
+- Providers: add xAI as a built-in provider with `grok-4-1-fast-reasoning` model (2M context, vision support). Set `XAI_API_KEY` to enable.
 
 ## 2026.2.2-3
 

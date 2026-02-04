@@ -76,6 +76,18 @@ const OLLAMA_DEFAULT_COST = {
   cacheWrite: 0,
 };
 
+const XAI_BASE_URL = "https://api.x.ai/v1";
+const XAI_DEFAULT_MODEL_ID = "grok-4-1-fast-reasoning";
+const XAI_DEFAULT_CONTEXT_WINDOW = 2000000;
+const XAI_DEFAULT_MAX_TOKENS = 8192;
+// Pricing per million tokens (USD): $0.20 input / $0.50 output, cached $0.05
+const XAI_DEFAULT_COST = {
+  input: 0.2,
+  output: 0.5,
+  cacheRead: 0.05,
+  cacheWrite: 0,
+};
+
 interface OllamaModel {
   name: string;
   modified_at: string;
@@ -394,6 +406,24 @@ async function buildOllamaProvider(): Promise<ProviderConfig> {
   };
 }
 
+function buildXaiProvider(): ProviderConfig {
+  return {
+    baseUrl: XAI_BASE_URL,
+    api: "openai-completions",
+    models: [
+      {
+        id: XAI_DEFAULT_MODEL_ID,
+        name: "Grok 4.1 Fast Reasoning",
+        reasoning: true,
+        input: ["text", "image"],
+        cost: XAI_DEFAULT_COST,
+        contextWindow: XAI_DEFAULT_CONTEXT_WINDOW,
+        maxTokens: XAI_DEFAULT_MAX_TOKENS,
+      },
+    ],
+  };
+}
+
 export async function resolveImplicitProviders(params: {
   agentDir: string;
 }): Promise<ModelsConfig["providers"]> {
@@ -451,6 +481,13 @@ export async function resolveImplicitProviders(params: {
     resolveApiKeyFromProfiles({ provider: "xiaomi", store: authStore });
   if (xiaomiKey) {
     providers.xiaomi = { ...buildXiaomiProvider(), apiKey: xiaomiKey };
+  }
+
+  const xaiKey =
+    resolveEnvApiKeyVarName("xai") ??
+    resolveApiKeyFromProfiles({ provider: "xai", store: authStore });
+  if (xaiKey) {
+    providers.xai = { ...buildXaiProvider(), apiKey: xaiKey };
   }
 
   // Ollama provider - only add if explicitly configured
