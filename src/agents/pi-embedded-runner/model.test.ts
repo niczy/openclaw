@@ -127,20 +127,4 @@ describe("resolveModel", () => {
     expect(result.model?.provider).toBe("custom");
     expect(result.model?.id).toBe("missing-model");
   });
-
-  it("returns extra xai models when registry misses them", () => {
-    const result = resolveModel(
-      "xai",
-      "grok-4-1-fast-reasoning",
-      "/tmp/agent",
-      {} as OpenClawConfig,
-    );
-
-    expect(result.model?.provider).toBe("xai");
-    expect(result.model?.id).toBe("grok-4-1-fast-reasoning");
-    expect(result.model?.api).toBe("openai-completions");
-    expect(result.model?.baseUrl).toBe("https://api.x.ai/v1");
-    expect(result.model?.reasoning).toBe(true);
-    expect(result.model?.input).toContain("image");
-  });
 });

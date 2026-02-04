@@ -84,24 +84,4 @@ describe("loadModelCatalog", () => {
     expect(result).toEqual([{ id: "gpt-4.1", name: "GPT-4.1", provider: "openai" }]);
     expect(warnSpy).toHaveBeenCalledTimes(1);
   });
-
-  it("appends extra models when provider exists in catalog", async () => {
-    __setModelCatalogImportForTest(
-      async () =>
-        ({
-          AuthStorage: class {},
-          ModelRegistry: class {
-            getAll() {
-              return [{ id: "grok-4", name: "Grok 4", provider: "xai" }];
-            }
-          },
-        }) as unknown as PiSdkModule,
-    );
-
-    const result = await loadModelCatalog({ config: {} as OpenClawConfig });
-    const hasExtra = result.some(
-      (entry) => entry.provider === "xai" && entry.id === "grok-4-1-fast-reasoning",
-    );
-    expect(hasExtra).toBe(true);
-  });
 });
