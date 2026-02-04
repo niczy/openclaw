@@ -16,6 +16,7 @@ export type AuthChoiceGroupId =
   | "ai-gateway"
   | "moonshot"
   | "zai"
+  | "xai"
   | "xiaomi"
   | "opencode-zen"
   | "minimax"
@@ -83,6 +84,12 @@ const AUTH_CHOICE_GROUP_DEFS: {
     label: "Z.AI (GLM 4.7)",
     hint: "API key",
     choices: ["zai-api-key"],
+  },
+  {
+    value: "xai",
+    label: "xAI",
+    hint: "API key",
+    choices: ["xai-api-key"],
   },
   {
     value: "copilot",
@@ -171,6 +178,7 @@ export function buildAuthChoiceOptions(params: {
     hint: "Uses the bundled Gemini CLI auth plugin",
   });
   options.push({ value: "zai-api-key", label: "Z.AI (GLM 4.7) API key" });
+  options.push({ value: "xai-api-key", label: "xAI API key" });
   options.push({
     value: "xiaomi-api-key",
     label: "Xiaomi API key",
