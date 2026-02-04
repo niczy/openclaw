@@ -1,5 +1,6 @@
 import { type OpenClawConfig, loadConfig } from "../config/config.js";
 import { resolveOpenClawAgentDir } from "./agent-paths.js";
+import { EXTRA_MODEL_DEFINITIONS } from "./extra-models.js";
 import { ensureOpenClawModelsJson } from "./models-config.js";
 
 export type ModelCatalogEntry = {
@@ -26,6 +27,43 @@ let modelCatalogPromise: Promise<ModelCatalogEntry[]> | null = null;
 let hasLoggedModelCatalogError = false;
 const defaultImportPiSdk = () => import("./pi-model-discovery.js");
 let importPiSdk = defaultImportPiSdk;
+
+function appendExtraModelCatalogEntries(models: ModelCatalogEntry[]): ModelCatalogEntry[] {
+  if (EXTRA_MODEL_DEFINITIONS.length === 0 || models.length === 0) {
+    return models;
+  }
+
+  const providerSet = new Set(models.map((entry) => entry.provider.trim().toLowerCase()));
+  const keySet = new Set(
+    models.map((entry) => `${entry.provider.trim().toLowerCase()}/${entry.id.toLowerCase()}`),
+  );
+  let out = models;
+
+  for (const extra of EXTRA_MODEL_DEFINITIONS) {
+    const providerKey = extra.provider.trim().toLowerCase();
+    if (!providerSet.has(providerKey)) {
+      continue;
+    }
+    const key = `${providerKey}/${extra.id.toLowerCase()}`;
+    if (keySet.has(key)) {
+      continue;
+    }
+    if (out === models) {
+      out = [...models];
+    }
+    out.push({
+      id: extra.id,
+      name: extra.name,
+      provider: extra.provider,
+      contextWindow: extra.contextWindow,
+      reasoning: extra.reasoning,
+      input: [...extra.input],
+    });
+    keySet.add(key);
+  }
+
+  return out;
+}
 
 export function resetModelCatalogCacheForTest() {
   modelCatalogPromise = null;
@@ -100,7 +138,7 @@ export async function loadModelCatalog(params?: {
         modelCatalogPromise = null;
       }
 
-      return sortModels(models);
+      return sortModels(appendExtraModelCatalogEntries(models));
     } catch (error) {
       if (!hasLoggedModelCatalogError) {
         hasLoggedModelCatalogError = true;
@@ -109,7 +147,7 @@ export async function loadModelCatalog(params?: {
       // Don't poison the cache on transient dependency/filesystem issues.
       modelCatalogPromise = null;
       if (models.length > 0) {
-        return sortModels(models);
+        return sortModels(appendExtraModelCatalogEntries(models));
       }
       return [];
     }

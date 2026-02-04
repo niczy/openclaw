@@ -3,6 +3,7 @@ import type { OpenClawConfig } from "../../config/config.js";
 import type { ModelDefinitionConfig } from "../../config/types.js";
 import { resolveOpenClawAgentDir } from "../agent-paths.js";
 import { DEFAULT_CONTEXT_TOKENS } from "../defaults.js";
+import { findExtraModelDefinition } from "../extra-models.js";
 import { normalizeModelCompat } from "../model-compat.js";
 import { normalizeProviderId } from "../model-selection.js";
 import {
@@ -72,8 +73,8 @@ export function resolveModel(
   const model = modelRegistry.find(provider, modelId) as Model<Api> | null;
   if (!model) {
     const providers = cfg?.models?.providers ?? {};
-    const inlineModels = buildInlineProviderModels(providers);
     const normalizedProvider = normalizeProviderId(provider);
+    const inlineModels = buildInlineProviderModels(providers);
     const inlineMatch = inlineModels.find(
       (entry) => normalizeProviderId(entry.provider) === normalizedProvider && entry.id === modelId,
     );
@@ -85,13 +86,24 @@ export function resolveModel(
         modelRegistry,
       };
     }
-    const providerCfg = providers[provider];
+    const providerCfg = providers[provider] ?? providers[normalizedProvider];
+    const extraModel = findExtraModelDefinition(normalizedProvider, modelId);
+    if (extraModel) {
+      const modelOverride: Model<Api> = normalizeModelCompat({
+        ...extraModel,
+        provider: normalizedProvider,
+        baseUrl: providerCfg?.baseUrl ?? extraModel.baseUrl,
+        api: providerCfg?.api ?? extraModel.api,
+        headers: providerCfg?.headers ?? extraModel.headers,
+      } as Model<Api>);
+      return { model: modelOverride, authStorage, modelRegistry };
+    }
     if (providerCfg || modelId.startsWith("mock-")) {
       const fallbackModel: Model<Api> = normalizeModelCompat({
         id: modelId,
         name: modelId,
         api: providerCfg?.api ?? "openai-responses",
-        provider,
+        provider: normalizedProvider,
         baseUrl: providerCfg?.baseUrl,
         reasoning: false,
         input: ["text"],
